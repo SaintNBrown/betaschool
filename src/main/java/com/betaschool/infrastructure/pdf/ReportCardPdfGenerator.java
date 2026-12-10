@@ -183,7 +183,7 @@ public class ReportCardPdfGenerator {
     private static String fmt(BigDecimal score, BigDecimal max) {
         if (score == null) return "—";
         return max != null
-                ? score.intValueExact().toPlainString() + "/" + max.intValueExact().toPlainString()
-                : score.intValueExact().toPlainString();
+                ? score.stripTrailingZeros().toPlainString() + "/" + max.stripTrailingZeros().toPlainString()
+                : score.stripTrailingZeros().toPlainString();
     }
 }
