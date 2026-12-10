@@ -45,7 +45,4 @@ public sealed interface AcademicQueryResult {
             java.util.Map<Long, Long> resultIds,
             java.util.Map<Long, Long> testScoreIds
     ) implements AcademicQueryResult {}
-
-    record TeacherSubjectItem(Long classSubjectId, Long classSessionId, String subjectName,
-                              String className, String sessionName, boolean isElective) {}
 }
