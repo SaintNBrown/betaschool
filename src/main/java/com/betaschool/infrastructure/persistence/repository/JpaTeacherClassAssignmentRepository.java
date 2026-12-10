@@ -16,4 +16,12 @@ public interface JpaTeacherClassAssignmentRepository extends JpaRepository<Teach
     List<TeacherClassAssignmentEntity> findByClassSessionIdAndSchoolId(Long classSessionId, Long schoolId);
     Optional<TeacherClassAssignmentEntity> findByClassSessionIdAndFormTeacherTrueAndSchoolId(
             Long classSessionId, Long schoolId);
+
+    List<TeacherClassAssignmentEntity>
+    findByTeacherIdAndClassSession_Session_IdAndSchoolId(
+            Long teacherId,
+            Long sessionId,
+            Long schoolId
+    );
+
 }

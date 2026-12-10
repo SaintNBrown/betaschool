@@ -99,20 +99,30 @@ public class TeacherQueryHandlers {
 
         @Override
         public List<TeacherClassItem> handle(GetTeacherClassesQuery query) {
+
             Long schoolId = tenantGuard.requireSchoolId();
-            // Issue 1: TEACHER may only see their own class assignments
+
             if (TenantContext.isTeacher()) {
-                tenantGuard.assertOwnerOrSchoolAdmin(query.teacherId(), UserProfileEntity.ProfileType.TEACHER);
+                tenantGuard.assertOwnerOrSchoolAdmin(
+                        query.teacherId(),
+                        UserProfileEntity.ProfileType.TEACHER
+                );
             }
+
             return assignmentRepo
-                    .findByClassSessionIdAndSchoolId(query.sessionId(), schoolId).stream()
-                    .filter(a -> a.getTeacher().getId().equals(query.teacherId()))
+                    .findByTeacherIdAndClassSession_Session_IdAndSchoolId(
+                            query.teacherId(),
+                            query.sessionId(),
+                            schoolId
+                    )
+                    .stream()
                     .map(a -> new TeacherClassItem(
                             a.getClassSession().getId(),
                             a.getClassSession().getClazz().getName(),
                             a.getClassSession().getSession().getSessionName(),
-                            a.isFormTeacher()))
-                    .collect(Collectors.toList());
+                            a.isFormTeacher()
+                    ))
+                    .toList();
         }
     }
 
