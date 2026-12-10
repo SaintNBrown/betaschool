@@ -87,7 +87,7 @@ public class ReportCardPdfGenerator {
                     .useAllAvailableWidth();
 
             // Table header
-            String[] headers = { "Subject", "Teacher", "CA", "Exam", "Total", "Grade" };
+            String[] headers = { "Subject", "CA", "Exam", "Total", "Grade" };
             for (String h : headers) {
                 table.addHeaderCell(new Cell()
                         .add(new Paragraph(h).setFont(bold).setFontSize(9)
