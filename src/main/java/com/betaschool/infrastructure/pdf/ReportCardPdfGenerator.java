@@ -103,8 +103,6 @@ public class ReportCardPdfGenerator {
             for (ReportCardEntry e : reportCard.entries()) {
                 DeviceRgb rowBg = (rowIdx++ % 2 == 0) ? null : ROW_ALT;
                 table.addCell(styledCell(e.subjectName(), bold, 10, rowBg, TextAlignment.LEFT));
-                table.addCell(styledCell(e.teacherName() != null ? e.teacherName() : "—",
-                        normal, 9, rowBg, TextAlignment.LEFT));
                 table.addCell(styledCell(fmt(e.testScore(), e.testMaxScore()),
                         normal, 9, rowBg, TextAlignment.CENTER));
                 table.addCell(styledCell(fmt(e.examScore(), e.examMaxScore()),
@@ -185,7 +183,7 @@ public class ReportCardPdfGenerator {
     private static String fmt(BigDecimal score, BigDecimal max) {
         if (score == null) return "—";
         return max != null
-                ? score.toPlainString() + "/" + max.toPlainString()
-                : score.toPlainString();
+                ? score.intValueExact().toPlainString() + "/" + max.intValueExact().toPlainString()
+                : score.intValueExact().toPlainString();
     }
 }
