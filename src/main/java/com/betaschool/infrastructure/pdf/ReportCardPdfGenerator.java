@@ -36,7 +36,8 @@ public class ReportCardPdfGenerator {
     private static final DeviceRgb HEADER_BG  = new DeviceRgb(20,  30,  48);
     private static final DeviceRgb ACCENT_BG  = new DeviceRgb(79, 142, 247);
     private static final DeviceRgb ROW_ALT    = new DeviceRgb(238, 243, 250);
-    private static final float[]   COL_WIDTHS = { 3f, 2.5f, 1.2f, 1.2f, 1.2f, 1f };
+    private static final float[] COL_WIDTHS = { 3f, 1.5f, 1.5f, 1.2f, 1f };
+//                                    Subject, CA, Exam, Total, Grade
 
     /**
      * @param reportCard the fully-computed report card (from GetStudentReportCardQuery)
@@ -94,7 +95,7 @@ public class ReportCardPdfGenerator {
                                 .setFontColor(ColorConstants.WHITE))
                         .setBackgroundColor(HEADER_BG)
                         .setPadding(5)
-                        .setTextAlignment(TextAlignment.CENTER)
+                        .setTextAlignment("Subject".equals(h) ? TextAlignment.LEFT : TextAlignment.CENTER)
                         .setBorder(Border.NO_BORDER));
             }
 
@@ -107,9 +108,7 @@ public class ReportCardPdfGenerator {
                         normal, 9, rowBg, TextAlignment.CENTER));
                 table.addCell(styledCell(fmt(e.examScore(), e.examMaxScore()),
                         normal, 9, rowBg, TextAlignment.CENTER));
-                table.addCell(styledCell(e.combinedScore() != null
-                                ? e.combinedScore().toPlainString() : "—",
-                        bold, 9, rowBg, TextAlignment.CENTER));
+                table.addCell(styledCell(num(e.combinedScore()), bold, 9, rowBg, TextAlignment.CENTER));
                 table.addCell(styledCell(e.grade() != null ? e.grade() : "—",
                         bold, 10, rowBg, TextAlignment.CENTER));
             }
@@ -122,16 +121,9 @@ public class ReportCardPdfGenerator {
             Table footer = new Table(UnitValue.createPercentArray(new float[]{2f, 2f, 2f}))
                     .useAllAvailableWidth();
 
-            String positionOrGrade = reportCard.showPosition()
-                    ? "Position: #" + (reportCard.position() != null ? reportCard.position() : "—")
-                    : "Term Grade: " + (reportCard.termGrade() != null ? reportCard.termGrade() : "—");
-
-            footer.addCell(footerCell("Total Score",
-                    reportCard.totalScore() != null ? reportCard.totalScore().toPlainString() : "—",
-                    bold, normal));
+            footer.addCell(footerCell("Total Score", num(reportCard.totalScore()), bold, normal));
             footer.addCell(footerCell("Average",
-                    reportCard.averageScore() != null
-                            ? reportCard.averageScore().toPlainString() + "%" : "—",
+                    reportCard.averageScore() != null ? num(reportCard.averageScore()) + "%" : "—",
                     bold, normal));
             footer.addCell(footerCell(
                     reportCard.showPosition() ? "Class Position" : "Term Grade",
@@ -150,6 +142,10 @@ public class ReportCardPdfGenerator {
         }
 
         return out.toByteArray();
+    }
+
+    private static String num(BigDecimal v) {
+        return v != null ? v.stripTrailingZeros().toPlainString() : "—";
     }
 
     // ── Private helpers ───────────────────────────────────────────────────
