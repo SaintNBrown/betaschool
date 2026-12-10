@@ -11,6 +11,8 @@ import com.betaschool.tenant.context.TenantGuard;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
 
 import java.util.List;
 import java.util.Map;
@@ -94,35 +96,45 @@ public class TeacherQueryHandlers {
     public static class GetTeacherClassesHandler
             implements QueryHandler<GetTeacherClassesQuery, List<TeacherClassItem>> {
 
-        private final JpaTeacherClassAssignmentRepository assignmentRepo;
+        private final JpaTeacherClassAssignmentRepository classAssignmentRepo;
+        private final JpaTeacherSubjectAssignmentRepository subjectAssignmentRepo;
         private final TenantGuard tenantGuard;
 
         @Override
         public List<TeacherClassItem> handle(GetTeacherClassesQuery query) {
-
             Long schoolId = tenantGuard.requireSchoolId();
-
             if (TenantContext.isTeacher()) {
-                tenantGuard.assertOwnerOrSchoolAdmin(
-                        query.teacherId(),
-                        UserProfileEntity.ProfileType.TEACHER
-                );
+                tenantGuard.assertOwnerOrSchoolAdmin(query.teacherId(), UserProfileEntity.ProfileType.TEACHER);
             }
 
-            return assignmentRepo
-                    .findByTeacherIdAndClassSession_Session_IdAndSchoolId(
-                            query.teacherId(),
-                            query.sessionId(),
-                            schoolId
-                    )
-                    .stream()
-                    .map(a -> new TeacherClassItem(
-                            a.getClassSession().getId(),
-                            a.getClassSession().getClazz().getName(),
-                            a.getClassSession().getSession().getSessionName(),
-                            a.isFormTeacher()
-                    ))
-                    .toList();
+            // LinkedHashMap keeps explicit class assignments first, dedupes by classSessionId
+            Map<Long, TeacherClassItem> byClassSession = new LinkedHashMap<>();
+
+            // 1. Explicit class assignments (carry the form-teacher flag)
+            classAssignmentRepo
+                    .findByTeacherIdAndClassSession_Session_IdAndSchoolId(query.teacherId(), query.sessionId(), schoolId)
+                    .forEach(a -> {
+                        var cs = a.getClassSession();
+                        byClassSession.put(cs.getId(), new TeacherClassItem(
+                                cs.getId(),
+                                cs.getClazz().getName(),
+                                cs.getSession().getSessionName(),
+                                a.isFormTeacher()));
+                    });
+
+            // 2. Classes implied by subject assignments
+            subjectAssignmentRepo
+                    .findByTeacherIdAndSessionIdAndSchoolId(query.teacherId(), query.sessionId(), schoolId)
+                    .forEach(a -> {
+                        var cs = a.getClassSubject().getClassSession();
+                        byClassSession.putIfAbsent(cs.getId(), new TeacherClassItem(
+                                cs.getId(),
+                                cs.getClazz().getName(),
+                                cs.getSession().getSessionName(),
+                                false));
+                    });
+
+            return new ArrayList<>(byClassSession.values());
         }
     }
 
@@ -148,10 +160,9 @@ public class TeacherQueryHandlers {
                     .stream()
                     .map(a -> {
                         var cs = a.getClassSubject();
-                        return new TeacherSubjectItem(cs.getId(), cs.getSubject().getName(),
-                                cs.getClassSession().getClazz().getName(),
-                                cs.getClassSession().getSession().getSessionName(),
-                                cs.isElective());
+                        return new TeacherSubjectItem(cs.getId(), cs.getClassSession().getId(),
+                                cs.getSubject().getName(), cs.getClassSession().getClazz().getName(),
+                                cs.getClassSession().getSession().getSessionName(), cs.isElective());
                     })
                     .collect(Collectors.toList());
         }
